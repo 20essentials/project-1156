@@ -1,0 +1,41 @@
+<canvas></canvas>
+
+<style></style>
+
+<script>
+  import { createNoise2D } from 'simplex-noise';
+  const canvas = document.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const noise2d = createNoise2D();
+  let width = 1000;
+  let height = 600;
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  let x = 100;
+  let y = 100;
+
+  let tick = 0;
+  function animate() {
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(0, 0, width, height);
+    tick += 0.005;
+    x = ((noise2d(tick, 0) + 1) / 2) * width;
+    y = ((noise2d(0, tick) + 1) / 2) * height;
+
+    ctx.fillStyle = 'blue';
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2, false);
+    ctx.fill();
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+</script>

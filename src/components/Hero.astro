@@ -1,0 +1,93 @@
+<canvas></canvas>
+
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    cursor: none; /* ocultamos el puntero para que quede más inmersivo */
+  }
+</style>
+
+<script>
+  import { createNoise2D } from "simplex-noise";
+
+  const canvas = document.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const noise2d = createNoise2D();
+
+  let width, height;
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // Mouse
+  const mouse = { x: width / 2, y: height / 2 };
+  window.addEventListener("mousemove", e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+
+  // Partículas
+  const numParticles = 1200;
+  const particles = Array.from({ length: numParticles }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    hue: Math.random() * 360,
+    offset: Math.random() * 1000
+  }));
+
+  let tick = 0;
+
+  function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.15)";
+    ctx.fillRect(0, 0, width, height);
+
+    tick += 0.004;
+
+    for (let p of particles) {
+      // Vector hacia el mouse
+      const dx = mouse.x - p.x;
+      const dy = mouse.y - p.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Campo magnético: más fuerte cuando está cerca
+      const force = Math.min(3 / (dist * 0.01), 0.6);
+
+      // Ruido para movimiento orgánico
+      const n = noise2d(p.x * 0.002 + tick, p.y * 0.002 + p.offset);
+      const angle = n * Math.PI * 2;
+
+      // Actualizar posición
+      p.x += Math.cos(angle) * 1 + dx * force * 0.05;
+      p.y += Math.sin(angle) * 1 + dy * force * 0.05;
+
+      // Teletransportar si sale de la pantalla
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
+      if (p.y < 0) p.y = height;
+      if (p.y > height) p.y = 0;
+
+      // Dibujo
+      ctx.strokeStyle = `hsl(${(p.hue + tick * 400) % 360}, 100%, 60%)`;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - Math.cos(angle) * 2, p.y - Math.sin(angle) * 2);
+      ctx.stroke();
+    }
+
+    // Un círculo suave para el "campo magnético"
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 20 + Math.sin(tick * 10) * 10, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+</script>
